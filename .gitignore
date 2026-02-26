@@ -1,0 +1,33 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno — nunca subir al repo
+.env
+.env.local
+.env.*.local
+
+# Build compilado
+dist/
+build/
+
+# Cobertura de tests
+coverage/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+repomix-output.xml
