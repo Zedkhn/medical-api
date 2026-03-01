@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Category } from '@prisma/client';
 import {
   CATEGORIES_REPOSITORY,
@@ -15,6 +15,12 @@ export class CategoriesService {
   ) {}
 
   async create(dto: CreateCategoryDto): Promise<Category> {
+    const existing = await this.repository.findByName(dto.name);
+
+    if (existing) {
+      throw new ConflictException(`Ya existe una categoría con el nombre "${dto.name}".`);
+    }
+
     return this.repository.create(dto);
   }
 
@@ -33,7 +39,16 @@ export class CategoriesService {
   }
 
   async update(id: string, dto: UpdateCategoryDto): Promise<Category> {
-    await this.findOne(id); // lanza NotFoundException si no existe
+    await this.findOne(id);
+
+    if (dto.name !== undefined) {
+      const existing = await this.repository.findByName(dto.name);
+
+      if (existing && existing.id !== id) {
+        throw new ConflictException(`Ya existe una categoría con el nombre "${dto.name}".`);
+      }
+    }
+
     return this.repository.update(id, dto);
   }
 

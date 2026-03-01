@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, MinLength, MaxLength } from 'class-validator';
 
 export class CreateCategoryDto {
@@ -10,6 +11,7 @@ export class CreateCategoryDto {
   @IsString()
   @MinLength(2, { message: 'El nombre debe tener al menos 2 caracteres.' })
   @MaxLength(100, { message: 'El nombre no puede superar los 100 caracteres.' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   name: string;
 
   @ApiPropertyOptional({

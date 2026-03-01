@@ -6,14 +6,14 @@ import {
   MedicalServicesRepository,
   MedicalServiceWithCategory,
 } from './domain/ports/medical-services.repository';
+import { CategoriesService } from '../categories/categories.service';
 import { CreateMedicalServiceDto } from './dto/create-medical-service.dto';
 
 describe('MedicalServicesService', () => {
   let service: MedicalServicesService;
   let repository: jest.Mocked<MedicalServicesRepository>;
+  let categoriesService: jest.Mocked<CategoriesService>;
 
-  // Mock actualizado con los campos category y categoryId requeridos
-  // por MedicalServiceWithCategory tras agregar la relación con Category.
   const mockService: MedicalServiceWithCategory = {
     id: 'uuid-test-1234',
     name: 'Consulta General',
@@ -38,6 +38,10 @@ describe('MedicalServicesService', () => {
     softDelete: jest.fn(),
   };
 
+  const mockCategoriesService = {
+    findOne: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -46,11 +50,16 @@ describe('MedicalServicesService', () => {
           provide: MEDICAL_SERVICES_REPOSITORY,
           useValue: mockRepository,
         },
+        {
+          provide: CategoriesService,
+          useValue: mockCategoriesService,
+        },
       ],
     }).compile();
 
     service = module.get<MedicalServicesService>(MedicalServicesService);
     repository = module.get(MEDICAL_SERVICES_REPOSITORY);
+    categoriesService = module.get(CategoriesService);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -77,6 +86,40 @@ describe('MedicalServicesService', () => {
         createdById: 'admin-uuid-5678',
       });
       expect(result).toEqual(mockService);
+    });
+
+    it('valida que la categoria existe si se proporciona categoryId', async () => {
+      const createDto: CreateMedicalServiceDto = {
+        name: 'Consulta General',
+        description: 'Consulta medica general para evaluacion de salud.',
+        cost: 50.0,
+        duration: 30,
+        availableDate: '2025-12-01',
+        categoryId: 'cat-uuid-1234',
+      };
+
+      mockCategoriesService.findOne.mockResolvedValue({ id: 'cat-uuid-1234', name: 'Cardiología' });
+      mockRepository.create.mockResolvedValue(mockService);
+
+      await service.create(createDto, 'admin-uuid-5678');
+
+      expect(categoriesService.findOne).toHaveBeenCalledWith('cat-uuid-1234');
+    });
+
+    it('lanza NotFoundException si el categoryId no existe', async () => {
+      const createDto: CreateMedicalServiceDto = {
+        name: 'Consulta General',
+        description: 'Consulta medica general para evaluacion de salud.',
+        cost: 50.0,
+        duration: 30,
+        availableDate: '2025-12-01',
+        categoryId: 'cat-uuid-inexistente',
+      };
+
+      mockCategoriesService.findOne.mockRejectedValue(new NotFoundException());
+
+      await expect(service.create(createDto, 'admin-uuid-5678')).rejects.toThrow(NotFoundException);
+      expect(mockRepository.create).not.toHaveBeenCalled();
     });
   });
 
@@ -178,6 +221,16 @@ describe('MedicalServicesService', () => {
       mockRepository.findById.mockResolvedValue(null);
 
       await expect(service.update('uuid-inexistente', {})).rejects.toThrow(NotFoundException);
+      expect(mockRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('lanza NotFoundException si el categoryId del update no existe', async () => {
+      mockRepository.findById.mockResolvedValue(mockService);
+      mockCategoriesService.findOne.mockRejectedValue(new NotFoundException());
+
+      await expect(
+        service.update('uuid-test-1234', { categoryId: 'cat-uuid-inexistente' }),
+      ).rejects.toThrow(NotFoundException);
       expect(mockRepository.update).not.toHaveBeenCalled();
     });
   });

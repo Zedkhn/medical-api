@@ -10,6 +10,7 @@ import {
   MedicalServicesRepository,
   PaginatedServices,
 } from './domain/ports/medical-services.repository';
+import { CategoriesService } from '../categories/categories.service';
 import { CreateMedicalServiceDto } from './dto/create-medical-service.dto';
 import { FilterMedicalServiceDto } from './dto/filter-medical-service.dto';
 import { UpdateMedicalServiceDto } from './dto/update-medical-service.dto';
@@ -19,9 +20,14 @@ export class MedicalServicesService {
   constructor(
     @Inject(MEDICAL_SERVICES_REPOSITORY)
     private readonly repository: MedicalServicesRepository,
+    private readonly categoriesService: CategoriesService,
   ) {}
 
   async create(dto: CreateMedicalServiceDto, createdById: string): Promise<MedicalService> {
+    if (dto.categoryId) {
+      await this.categoriesService.findOne(dto.categoryId);
+    }
+
     return this.repository.create({ ...dto, createdById });
   }
 
@@ -46,8 +52,11 @@ export class MedicalServicesService {
   }
 
   async update(id: string, dto: UpdateMedicalServiceDto): Promise<MedicalService> {
-    // findOne lanza NotFoundException si el servicio no existe o fue eliminado.
     await this.findOne(id);
+
+    if (dto.categoryId) {
+      await this.categoriesService.findOne(dto.categoryId);
+    }
 
     return this.repository.update(id, dto);
   }

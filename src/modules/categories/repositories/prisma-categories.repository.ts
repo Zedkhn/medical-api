@@ -1,4 +1,4 @@
-import { Injectable, ConflictException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Category } from '@prisma/client';
 import { PrismaService } from '@prisma-client/prisma.service';
 import {
@@ -12,14 +12,6 @@ export class PrismaCategoriesRepository implements CategoriesRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(data: CreateCategoryData): Promise<Category> {
-    const existing = await this.prisma.category.findUnique({
-      where: { name: data.name },
-    });
-
-    if (existing) {
-      throw new ConflictException(`La categoría "${data.name}" ya existe.`);
-    }
-
     return this.prisma.category.create({ data });
   }
 
@@ -34,7 +26,9 @@ export class PrismaCategoriesRepository implements CategoriesRepository {
   }
 
   async findByName(name: string): Promise<Category | null> {
-    return this.prisma.category.findUnique({ where: { name } });
+    return this.prisma.category.findFirst({
+      where: { name: { equals: name, mode: 'insensitive' } },
+    });
   }
 
   async update(id: string, data: UpdateCategoryData): Promise<Category> {
@@ -42,8 +36,6 @@ export class PrismaCategoriesRepository implements CategoriesRepository {
   }
 
   async delete(id: string): Promise<void> {
-    // Al eliminar la categoría, los servicios médicos asociados quedan con categoryId = null
-    // gracias a la relación opcional en el schema (onDelete: SetNull implícito).
     await this.prisma.category.delete({ where: { id } });
   }
 }
